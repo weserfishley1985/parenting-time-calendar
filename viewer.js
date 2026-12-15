@@ -18,19 +18,17 @@ function decodePDF(base64) {
   return Uint8Array.from(raw, character => character.charCodeAt(0));
 }
 
-async function decrypt(bytes, phrase) {
-  const header = bytes.slice(0, 36);
-  if (bytes.length < 52 || new TextDecoder().decode(header.slice(0, 8)) !== 'PTCAL001') {
+async function decrypt(bytes, linkKey) {
+  const header = bytes.subarray(0, 20);
+  if (bytes.length < 36 || new TextDecoder().decode(header.subarray(0, 8)) !== 'PTCAL002') {
     throw new Error('Invalid encrypted file');
   }
-  const material = await crypto.subtle.importKey('raw', utf8.encode(phrase), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey(
-    {name: 'PBKDF2', salt: header.slice(8, 24), iterations: 600000, hash: 'SHA-256'},
-    material, {name: 'AES-GCM', length: 256}, false, ['decrypt']
-  );
+  const raw = atob(linkKey.replace(/-/g, '+').replace(/_/g, '/') + '=');
+  const keyBytes = Uint8Array.from(raw, character => character.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
   const compressed = await crypto.subtle.decrypt(
-    {name: 'AES-GCM', iv: header.slice(24), additionalData: header, tagLength: 128},
-    key, bytes.subarray(36)
+    {name: 'AES-GCM', iv: header.subarray(8), additionalData: header, tagLength: 128},
+    key, bytes.subarray(20)
   );
   const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).json();
@@ -62,56 +60,68 @@ function showCalendar(payload) {
   byId('status').textContent = '';
   byId('entrance').hidden = true;
   byId('viewer').hidden = false;
-  byId('lock').focus({preventScroll: true});
 }
 
-function lock(focus) {
+function clearCalendar() {
   attempt++;
   unlockedFiles = null;
   byId('viewer').hidden = true;
   byId('calendar').removeAttribute('src');
   byId('printable').removeAttribute('href');
   for (const url of urls.splice(0)) URL.revokeObjectURL(url);
-  byId('phrase').value = '';
-  byId('open').disabled = false;
-  byId('status').textContent = '';
+  byId('retry').hidden = true;
+  byId('copy-status').textContent = '';
   byId('entrance').hidden = false;
-  if (focus) byId('phrase').focus();
 }
 
-byId('unlock').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (byId('open').disabled) return;
-  const current = ++attempt;
-  if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
-    byId('status').textContent = 'Open the HTTPS link in a current browser to unlock the calendar.';
+async function openCalendar() {
+  clearCalendar();
+  const current = attempt;
+  const match = /^#k=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+  if (!match) {
+    byId('status').textContent = 'Open the complete link shared with you to view the calendar.';
     return;
   }
-  const phrase = byId('phrase').value;
-  byId('phrase').value = '';
-  byId('open').disabled = true;
+  if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
+    byId('status').textContent = 'Open this link in an up-to-date browser to view the calendar.';
+    return;
+  }
   byId('status').textContent = 'Opening calendar…';
   let errorMessage = 'Could not load the calendar. Check your connection and try again.';
   try {
-    const response = await fetch('./payload.bin', {cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'});
+    const response = await fetch('./payload.bin?v=2', {cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'});
     if (!response.ok) throw new Error('Unavailable');
     const bytes = new Uint8Array(await response.arrayBuffer());
-    errorMessage = 'Could not unlock the calendar. Check your passphrase and try again.';
-    const payload = await decrypt(bytes, phrase);
+    if (current !== attempt) return;
+    errorMessage = 'This link could not open the calendar. Ask the sender for the current link.';
+    const payload = await decrypt(bytes, match[1]);
     if (current !== attempt) return;
     errorMessage = 'The calendar file could not be opened. Ask for an updated release.';
     showCalendar(payload);
   } catch {
     if (current !== attempt) return;
-    lock(true);
+    clearCalendar();
+    byId('retry').hidden = false;
     byId('status').textContent = errorMessage;
-  } finally {
-    if (current === attempt) byId('open').disabled = false;
+  }
+}
+
+byId('retry').addEventListener('click', openCalendar);
+byId('copy').addEventListener('click', async () => {
+  const current = attempt;
+  try {
+    const link = new URL(location.href);
+    link.search = '';
+    await navigator.clipboard.writeText(link.href);
+    if (current === attempt) byId('copy-status').textContent = 'Link copied.';
+  } catch {
+    if (current === attempt) byId('copy-status').textContent = 'Copy the full link from your address bar.';
   }
 });
-
-byId('lock').addEventListener('click', () => lock(true));
-window.addEventListener('pagehide', () => lock(false));
+window.addEventListener('hashchange', openCalendar);
+window.addEventListener('pagehide', clearCalendar);
+window.addEventListener('pageshow', event => { if (event.persisted) openCalendar(); });
+openCalendar();
 
 // Standard, uncompressed ZIP. The three offline files retain their directory
 // relationship so section links work after the recipient extracts the archive.

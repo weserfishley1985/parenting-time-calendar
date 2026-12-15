@@ -6,30 +6,26 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'self' blob:; connect-src 'self'; img-src data: blob:; base-uri 'none'; object-src 'none'; form-action 'none'">
-  <title>Private calendar</title>
-  <link rel="stylesheet" href="./access.css">
-  <script src="./viewer.js" defer></script>
+  <title>Parenting Time Calendar</title>
+  <link rel="stylesheet" href="./access.css?v=2">
+  <script src="./viewer.js?v=2" defer></script>
 </head>
 <body>
   <main class="entrance" id="entrance">
     <section class="card" aria-labelledby="title">
       <div class="icon" aria-hidden="true"><span></span></div>
-      <h1 id="title">Private calendar</h1>
-      <p>Enter the passphrase shared with you.</p>
-      <form id="unlock" autocomplete="off">
-        <label for="phrase">Passphrase</label>
-        <input id="phrase" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" required aria-describedby="status">
-        <button class="primary" type="submit" id="open">Open calendar</button>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
-      </form>
-      <noscript>Enable JavaScript to unlock this calendar in your browser.</noscript>
+      <h1 id="title">Parenting Time Calendar</h1>
+      <p id="status" role="status">Open the complete link shared with you to view the calendar.</p>
+      <button type="button" class="primary" id="retry" hidden>Try again</button>
+      <noscript>Enable JavaScript to view the calendar.</noscript>
     </section>
   </main>
-  <main id="viewer" class="viewer" aria-label="Unlocked calendar" hidden>
-    <nav class="tools" aria-label="Calendar files and access">
+  <main id="viewer" class="viewer" aria-label="Parenting Time Calendar" hidden>
+    <nav class="tools" aria-label="Calendar files and sharing">
+      <span id="copy-status" role="status"></span>
       <a id="printable" target="_blank" rel="noopener noreferrer">Printable PDF</a>
       <button type="button" id="offline">Download offline copy</button>
-      <button type="button" id="lock">Lock calendar</button>
+      <button type="button" id="copy">Copy calendar link</button>
     </nav>
     <iframe id="calendar" title="Interactive calendar" referrerpolicy="no-referrer"></iframe>
   </main>
