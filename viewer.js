@@ -75,6 +75,10 @@ function clearCalendar() {
 }
 
 async function openCalendar() {
+  if (!location.hash) {
+    location.replace('./personal.html');
+    return;
+  }
   clearCalendar();
   const current = attempt;
   const match = /^#k=([A-Za-z0-9_-]{43})$/.exec(location.hash);

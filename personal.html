@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>My calendar · Parenting Time Calendar</title>
+  <link rel="stylesheet" href="./personal.css">
+  <script defer src="./personal-config.js"></script>
+  <script defer src="./personal-api.js"></script>
+  <script defer src="./personal-rules.js"></script>
+  <script defer src="./personal-pdf.js"></script>
+  <script defer src="./personal-app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-in">
+      <div class="brand"><span class="mark" aria-hidden="true"></span> Parenting Time Calendar</div>
+      <div id="account-bar" hidden><span id="account-email"></span><button id="sign-out" type="button">Sign out</button></div>
+    </div>
+  </header>
+  <noscript><p class="notice">Enable JavaScript to sign in and import a judgment.</p></noscript>
+  <main class="wrap">
+    <section id="auth" class="auth-layout" aria-label="Account sign-in">
+      <div class="auth-intro">
+        <h1>Your parenting<br> calendar</h1>
+        <p>Turn a parenting judgment into a calendar you can open on any device.</p>
+        <div class="intro-detail"><div class="doc-symbol" aria-hidden="true"></div><p>Import a PDF, review the parenting time it describes, and follow each entry back to its source page.</p></div>
+      </div>
+      <div class="panel auth-card">
+        <h2 id="auth-title">Sign in</h2>
+        <form id="email-form">
+          <label for="email">Email address</label>
+          <input id="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com">
+          <p class="hint">We’ll email you a one-time sign-in code.</p>
+          <button id="send-code" class="primary" type="submit" disabled>Send code</button>
+        </form>
+        <form id="code-form" hidden>
+          <p id="code-destination"></p>
+          <label for="code">Email code</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6,10}" maxlength="10">
+          <div class="btn-row"><button type="submit" class="primary">Continue</button><button type="button" id="change-email" class="quiet">Use another email</button></div>
+        </form>
+        <p id="auth-status" class="status" role="status">Checking sign-in availability…</p>
+      </div>
+    </section>
+    <section id="workspace" hidden aria-label="My calendar">
+      <div class="page-head"><div><h1>My calendar</h1><p id="file-line"></p></div>
+        <div class="btn-row" id="file-actions" hidden>
+          <a class="btn" id="source-open" target="_blank" rel="noopener noreferrer" hidden>Open judgment</a>
+          <button id="upload-top" type="button" class="primary">Upload judgment</button>
+        </div>
+      </div>
+      <input type="file" id="file-picker" accept="application/pdf,.pdf" hidden>
+      <p class="status" id="work-status" role="status"></p>
+      <button id="reload-saved" class="btn" type="button" hidden>Reload saved calendar</button>
+      <div id="empty" class="empty panel" hidden>
+        <span class="doc-symbol large" aria-hidden="true"></span>
+        <h2>Add your judgment</h2>
+        <p>Choose a PDF with selectable text. Review the suggested schedule before saving it to your account.</p>
+        <button type="button" id="upload-empty" class="primary">Choose a PDF</button>
+        <small>PDF up to 15 MB</small>
+      </div>
+      <section id="draft-panel" class="panel draft" hidden aria-labelledby="draft-title">
+        <div class="section-head"><div><h2 id="draft-title" tabindex="-1">Review judgment</h2><p id="draft-name"></p></div>
+          <div class="btn-row"><a id="draft-source" class="btn" target="_blank" rel="noopener noreferrer">Open PDF</a>
+            <button type="button" id="cancel-draft" class="quiet">Cancel import</button></div></div>
+        <p id="review-guide"></p>
+        <div id="draft-rules" class="rule-list"></div>
+        <details id="draft-issues"><summary id="draft-issues-title">Provisions to review</summary><div id="draft-issue-list"></div></details>
+        <details id="manual-box"><summary>Add an assignment from a source page</summary>
+          <form id="manual-form">
+            <p class="hint">Enter only the overnights supported by the judgment. The end date is the day the period ends.</p>
+            <div class="fields">
+              <label>Parent or party<input id="manual-parent" maxlength="80" required></label>
+              <label>Source page<input id="manual-page" type="number" min="1" required></label>
+              <label>First overnight<input id="manual-start" type="date" required></label>
+              <label>End date<input id="manual-end" type="date" required></label>
+            </div>
+            <label>Source wording<textarea id="manual-excerpt" maxlength="2000" rows="2" required></textarea></label>
+            <button type="submit" class="btn">Add to review</button>
+          </form>
+        </details>
+        <p class="status" id="draft-status" role="status"></p>
+        <div class="draft-footer"><p id="save-note"></p><button id="save-import" class="primary" type="button">Save calendar</button></div>
+      </section>
+      <section id="saved-panel" hidden aria-label="Saved calendar">
+        <details id="saved-issues" class="notice" hidden><summary id="saved-issues-title"></summary><div id="saved-issue-list"></div></details>
+        <div class="calendar-layout">
+          <section class="panel month" aria-labelledby="month-label">
+            <div class="section-head"><h2 id="month-label" aria-live="polite"></h2>
+              <div class="month-nav"><button id="prev" class="btn" type="button" aria-label="Previous month">‹</button><button id="today" class="btn" type="button">Today</button><button id="next" class="btn" type="button" aria-label="Next month">›</button></div>
+            </div>
+            <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div id="days" class="days" aria-label="Select a date"></div>
+            <div id="legend" class="legend"></div>
+          </section>
+          <aside id="day-details" class="panel details" aria-label="Selected date" aria-live="polite"></aside>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
