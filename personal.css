@@ -103,6 +103,14 @@ details > div > .reference:first-child { margin-top:10px }
 .details > * + * { margin-top:12px }
 .details h2 { font-size:1.65rem }
 .details .reference { margin-top:6px }
+.verified-summary { margin:12px 0; }
+.verified-summary a,.plan-references a { margin-right:.7em; }
+.verified-summary p { margin-top:.4em; }
+#calendar-preview-heading { margin:0 0 12px; }
+.day .plan-day-note { display:block; color:inherit; }
+.plan-detail-group > * + * { margin-top:6px; }
+.plan-detail-item { padding:8px 0; border-top:1px solid var(--line); }
+.plan-review > * + * { margin-top:6px; }
 @media(max-width:800px) { .calendar-layout { grid-template-columns:1fr } .auth-layout { gap:25px } }
 @media(max-width:640px) { .auth-layout { grid-template-columns:1fr; padding-top:8px; gap:24px } .auth-intro h1 {font-size:3.3rem}.auth-intro h1 br {display:none}.auth-intro h1 br::after{content:" "}.intro-detail{display:none}.mast-in { min-height:58px; flex-wrap:wrap; padding-block:9px }.mast-in:has(#account-bar:not([hidden])){align-items:flex-start}#account-bar{margin-left:auto}#account-email{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wrap{padding-inline:12px}.day{min-height:46px;padding:4px}.weekdays,.days{gap:2px}.day small{font-size:.62rem}.month{padding:12px}.page-head{gap:17px}.section-head{gap:8px} }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }

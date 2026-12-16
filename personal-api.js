@@ -210,6 +210,21 @@
     };
   }
 
+  async function matchImport(pdf) {
+    const gen = generation;
+    requireSession(gen);
+    const digest = await crypto.subtle.digest('SHA-256', await pdf.arrayBuffer());
+    const sha256 = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+    try {
+      return await rpc('ptc_match_import_v1', {p_pdf_sha256:sha256}, gen);
+    } catch (error) {
+      // A deployment that has not installed the optional profile lookup
+      // still supports the ordinary text-based importer.
+      if (error.status === 404) return null;
+      throw error;
+    }
+  }
+
   async function save({expectedVersion, filename, pdf, rules, review}) {
     const gen = generation;
     requireSession(gen);
@@ -238,6 +253,6 @@
   window.PersonalAPI = Object.freeze({
     ready,
     onAuthChange(callback) { listeners.add(callback); return () => listeners.delete(callback); },
-    signInWithGoogle, signOut, load, save
+    signInWithGoogle, signOut, load, matchImport, save
   });
 })();

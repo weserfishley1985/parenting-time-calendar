@@ -6,12 +6,12 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>My calendar · Parenting Time Calendar</title>
-  <link rel="stylesheet" href="./personal.css?v=google-1">
+  <link rel="stylesheet" href="./personal.css?v=verified-1">
   <script defer src="./personal-config.js?v=google-2"></script>
-  <script defer src="./personal-api.js?v=google-1"></script>
+  <script defer src="./personal-api.js?v=verified-1"></script>
   <script defer src="./personal-rules.js"></script>
   <script defer src="./personal-pdf.js"></script>
-  <script defer src="./personal-app.js?v=google-1"></script>
+  <script defer src="./personal-app.js?v=verified-1"></script>
 </head>
 <body>
   <header class="mast">
@@ -57,6 +57,7 @@
           <div class="btn-row"><a id="draft-source" class="btn" target="_blank" rel="noopener noreferrer">Open PDF</a>
             <button type="button" id="cancel-draft" class="quiet">Cancel import</button></div></div>
         <p id="review-guide"></p>
+        <div id="verified-summary" class="notice verified-summary" hidden></div>
         <div id="draft-rules" class="rule-list"></div>
         <details id="draft-issues"><summary id="draft-issues-title">Provisions to review</summary><div id="draft-issue-list"></div></details>
         <details id="manual-box"><summary>Add an assignment from a source page</summary>
@@ -76,6 +77,7 @@
         <div class="draft-footer"><p id="save-note"></p><button id="save-import" class="primary" type="button">Save calendar</button></div>
       </section>
       <section id="saved-panel" hidden aria-label="Saved calendar">
+        <h2 id="calendar-preview-heading" hidden>Calendar preview</h2>
         <details id="saved-issues" class="notice" hidden><summary id="saved-issues-title"></summary><div id="saved-issue-list"></div></details>
         <div class="calendar-layout">
           <section class="panel month" aria-labelledby="month-label">
