@@ -1,1 +1,4 @@
-d2luZG93LlBlcnNvbmFsQ2FsZW5kYXJDb25maWcgPSB7CiAgInVybCI6ICJodHRwczovL2pyeXhteG5jc2NnYnZvanNyaXdoLnN1cGFiYXNlLmNvIiwKICAicHVibGlzaGFibGVLZXkiOiAic2JfcHVibGlzaGFibGVfTzJfVnlrQ3FYRTY1LU9EZkZFUkxYd194a05FV2hERSIKfTsK
+window.PersonalCalendarConfig = {
+  "url": "https://jryxmxncscgbvojsriwh.supabase.co",
+  "publishableKey": "sb_publishable_O2_VykCqXE65-ODfFERLXw_xkNEWhDE"
+};
