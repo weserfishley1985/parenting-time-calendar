@@ -9,7 +9,7 @@
   const dayFormat = new Intl.DateTimeFormat('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
   let user = null, session = 0, importSerial = 0, saved = null, draft = null;
   let savedURL = '', draftURL = '', busy = false, saving = false, stale = false;
-  let configured = false, emailForCode = '', selected = localISO(new Date());
+  let configured = false, selected = localISO(new Date());
   let colors = new Map();
 
   function el(tag, text, klass) {
@@ -89,14 +89,7 @@
     $('account-bar').hidden = !user;
     $('workspace').hidden = !user;
     $('auth').hidden = !!user;
-    $('auth-title').textContent = 'Sign in';
-    emailForCode = '';
-    $('email-form').reset();
-    $('code-form').reset();
-    $('email-form').hidden = false;
-    $('code-form').hidden = true;
-    $('code-destination').textContent = '';
-    $('send-code').disabled = !configured;
+    $('google-sign-in').disabled = !configured;
     $('auth-status').textContent = configured ? '' : 'Account setup is pending. Uploads will open here when sign-in is available.';
     updateActions();
     if (user) loadCalendar();
@@ -122,45 +115,17 @@
     }
   }
 
-  $('email-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    if (!configured || $('send-code').disabled) return;
-    const current = session, email = $('email').value.trim();
-    $('send-code').disabled = true;
-    $('auth-status').textContent = 'Requesting a code…';
+  $('google-sign-in').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    if (!configured || button.disabled) return;
+    button.disabled = true;
+    $('auth-status').textContent = 'Opening Google sign-in…';
     try {
-      await api.sendCode(email);
-      if (session !== current) return;
-      emailForCode = email;
-      $('email-form').hidden = true;
-      $('code-form').hidden = false;
-      $('auth-title').textContent = 'Check your email';
-      $('code-destination').textContent = 'Enter the sign-in code sent to ' + email + '.';
-      $('auth-status').textContent = '';
-      $('code').focus();
+      await api.signInWithGoogle();
     } catch (e) {
-      if (session === current) $('auth-status').textContent = errorText(e, 'Could not send the code.');
-    } finally { if (session === current) $('send-code').disabled = false; }
-  });
-  $('code-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    const current = session;
-    const button = event.currentTarget.querySelector('button[type=submit]');
-    if (button.disabled || !emailForCode) return;
-    button.disabled = $('change-email').disabled = true;
-    $('auth-status').textContent = 'Signing in…';
-    try {
-      const signedIn = await api.verifyCode(emailForCode, $('code').value.trim());
-      if (current === session) onSession(signedIn);
-    } catch (e) {
-      if (session === current) $('auth-status').textContent = errorText(e,'Could not sign in.');
-    } finally { button.disabled = $('change-email').disabled = false; }
-  });
-  $('change-email').addEventListener('click', () => {
-    const email = emailForCode;
-    onSession(null);
-    $('email').value = email;
-    $('email').focus();
+      $('auth-status').textContent = errorText(e, 'Could not open Google sign-in.');
+      button.disabled = false;
+    }
   });
   $('sign-out').addEventListener('click', async () => {
     try { await api.signOut(); }
@@ -417,6 +382,7 @@
       configured = state.configured;
       api.onAuthChange(onSession);
       onSession(state.user);
+      if (state.error) $('auth-status').textContent = state.error;
     } catch {
       $('auth-status').textContent = 'Sign-in could not be loaded. Refresh the page to try again.';
     }

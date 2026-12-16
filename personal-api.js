@@ -4,6 +4,7 @@
   const config = window.PersonalCalendarConfig || {};
   const listeners = new Set();
   const maxPdfBytes = 15 * 1024 * 1024;
+  const pkceMaxAge = 15 * 60 * 1000;
   let session = null;
   let generation = 0;
   let refresh = null;
@@ -20,6 +21,7 @@
   }
 
   const origin = configuredOrigin();
+  const pkceStorageKey = 'ptc-google-pkce:' + origin + location.pathname;
 
   function failure(code, message) {
     return Object.assign(new Error(message), {code});
@@ -58,7 +60,7 @@
     if (response.status === 409) {
       throw failure('CONFLICT', 'The calendar changed on another device. Reload the saved calendar before updating.');
     }
-    if (response.status === 429) throw failure('RATE_LIMITED', 'Please wait before requesting another code or trying again.');
+    if (response.status === 429) throw failure('RATE_LIMITED', 'Please wait before trying again.');
     if (response.status === 413) throw failure('TOO_LARGE', 'This upload exceeds the account service’s size limit.');
     if (!response.ok) {
       const err = failure('SERVICE_ERROR', 'The private account service could not complete this request.');
@@ -71,7 +73,7 @@
 
   function parseSession(data) {
     if (!data?.access_token || !data.refresh_token || !data.user?.id || !data.user.email) {
-      throw failure('INVALID_SESSION', 'The sign-in response was incomplete. Request a new code.');
+      throw failure('INVALID_SESSION', 'The sign-in response was incomplete. Try Google sign-in again.');
     }
     return {
       access: data.access_token, refresh: data.refresh_token,
@@ -80,25 +82,74 @@
     };
   }
 
-  async function sendCode(email) {
-    await request('/auth/v1/otp', {email: email.trim(), create_user: true});
+  function base64url(bytes) {
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  async function verifyCode(email, code) {
-    const gen = ++generation;
-    session = null;
-    refresh = null;
-    let data;
+  async function signInWithGoogle() {
+    if (!origin) throw failure('UNCONFIGURED', 'Private account setup is pending.');
+    if (!window.crypto?.subtle) throw failure('SECURE_CONTEXT', 'Open the calendar over HTTPS to sign in.');
+    const verifier = base64url(window.crypto.getRandomValues(new Uint8Array(32)));
+    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     try {
-      data = await request('/auth/v1/verify', {email: email.trim(), token: code.trim(), type: 'email'});
-    } catch (err) {
-      if ([400,401,403,422].includes(err.status)) throw failure('INVALID_CODE', 'Check the email code or request a new one.');
-      throw err;
+      sessionStorage.setItem(pkceStorageKey, JSON.stringify({verifier, createdAt: Date.now()}));
+    } catch {
+      throw failure('BROWSER_STORAGE', 'Allow browser storage for this site to continue with Google.');
     }
-    if (gen !== generation) throw failure('CANCELED', 'Sign-in was canceled.');
-    session = parseSession(data);
-    notify(session.user);
-    return session.user;
+    const authorize = new URL('/auth/v1/authorize', origin);
+    authorize.search = new URLSearchParams({
+      provider: 'google', redirect_to: location.origin + location.pathname,
+      code_challenge: base64url(new Uint8Array(digest)), code_challenge_method: 's256',
+      prompt: 'select_account'
+    }).toString();
+    location.assign(authorize.href);
+  }
+
+  function readCallback() {
+    const url = new URL(location.href);
+    const query = url.searchParams;
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    const errorCode = query.get('error') || fragment.get('error');
+    const code = query.get('code');
+    const authParams = ['code', 'error', 'error_code', 'error_description', 'access_token', 'refresh_token',
+      'provider_token', 'provider_refresh_token', 'token_type', 'expires_at', 'expires_in'];
+    const hasAuthQuery = authParams.some(name => query.has(name));
+    const hasAuthFragment = authParams.some(name => fragment.has(name));
+    if (!hasAuthQuery && !hasAuthFragment) return null;
+    for (const name of authParams) {
+      query.delete(name);
+      fragment.delete(name);
+    }
+    if (hasAuthFragment) url.hash = fragment.toString();
+    history.replaceState(history.state, '', url.href);
+    return {code, errorCode};
+  }
+
+  async function ready() {
+    let error = '';
+    const callback = readCallback();
+    if (callback) {
+      try {
+        const raw = sessionStorage.getItem(pkceStorageKey);
+        sessionStorage.removeItem(pkceStorageKey);
+        if (callback.errorCode === 'access_denied') throw failure('CANCELED', 'Google sign-in was canceled.');
+        const pending = raw ? JSON.parse(raw) : null;
+        const age = Date.now() - pending?.createdAt;
+        if (!callback.code || callback.errorCode || !/^[\w-]{43}$/.test(pending?.verifier) ||
+            !Number.isFinite(age) || age < 0 || age > pkceMaxAge) {
+          throw failure('INVALID_CALLBACK', 'Google sign-in could not be completed. Start again in this tab.');
+        }
+        const gen = generation;
+        const data = await request('/auth/v1/token?grant_type=pkce', {
+          auth_code: callback.code, code_verifier: pending.verifier
+        });
+        if (gen === generation) session = parseSession(data);
+      } catch (failure) {
+        error = ['CANCELED', 'INVALID_CALLBACK', 'UNCONFIGURED', 'OFFLINE', 'RATE_LIMITED'].includes(failure?.code)
+          ? failure.message : 'Google sign-in could not be completed. Try again.';
+      }
+    }
+    return {configured: Boolean(origin), user: session?.user || null, error};
   }
 
   async function renew(gen) {
@@ -185,8 +236,8 @@
   }
 
   window.PersonalAPI = Object.freeze({
-    ready: async () => ({configured: Boolean(origin), user: session?.user || null}),
+    ready,
     onAuthChange(callback) { listeners.add(callback); return () => listeners.delete(callback); },
-    sendCode, verifyCode, signOut, load, save
+    signInWithGoogle, signOut, load, save
   });
 })();

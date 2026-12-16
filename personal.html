@@ -6,12 +6,12 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>My calendar · Parenting Time Calendar</title>
-  <link rel="stylesheet" href="./personal.css">
-  <script defer src="./personal-config.js"></script>
-  <script defer src="./personal-api.js"></script>
+  <link rel="stylesheet" href="./personal.css?v=google-1">
+  <script defer src="./personal-config.js?v=google-1"></script>
+  <script defer src="./personal-api.js?v=google-1"></script>
   <script defer src="./personal-rules.js"></script>
   <script defer src="./personal-pdf.js"></script>
-  <script defer src="./personal-app.js"></script>
+  <script defer src="./personal-app.js?v=google-1"></script>
 </head>
 <body>
   <header class="mast">
@@ -30,18 +30,8 @@
       </div>
       <div class="panel auth-card">
         <h2 id="auth-title">Sign in</h2>
-        <form id="email-form">
-          <label for="email">Email address</label>
-          <input id="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com">
-          <p class="hint">We’ll email you a one-time sign-in code.</p>
-          <button id="send-code" class="primary" type="submit" disabled>Send code</button>
-        </form>
-        <form id="code-form" hidden>
-          <p id="code-destination"></p>
-          <label for="code">Email code</label>
-          <input id="code" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6,10}" maxlength="10">
-          <div class="btn-row"><button type="submit" class="primary">Continue</button><button type="button" id="change-email" class="quiet">Use another email</button></div>
-        </form>
+        <p class="hint">Use your Google account to open your private calendar.</p>
+        <button id="google-sign-in" class="primary" type="button" aria-describedby="auth-status" disabled>Continue with Google</button>
         <p id="auth-status" class="status" role="status">Checking sign-in availability…</p>
       </div>
     </section>
@@ -101,5 +91,6 @@
       </section>
     </section>
   </main>
+  <footer class="wrap"><a href="./privacy.html">Privacy</a></footer>
 </body>
 </html>

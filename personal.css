@@ -51,7 +51,6 @@ textarea { resize:vertical }
 .quiet { border:0; padding:6px 8px; background:transparent; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
 .hint,small { font-size:.85rem }
 .auth-card .primary { margin-top:13px }
-#code-destination { margin-bottom:14px; overflow-wrap:anywhere }
 .status { font-size:.9rem; font-weight:550; color:#365e63; margin-block:12px }
 .status:empty { display:none }
 .page-head,.section-head,.draft-footer { justify-content:space-between }
